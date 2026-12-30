@@ -260,10 +260,10 @@ if __name__ == "__main__":
     print("----------------------------------------------------------------------------------")
     print(f"d={d}, p={p}, R={R}:\n")
 
-    print(f"epsilon_I: {I_rate}")
-    print(f"epsilon_X: {X_rate}")
-    print(f"epsilon_Y: {Y_rate}")
-    print(f"epsilon_Z: {Z_rate}")
+    print(f"I_rate: {I_rate}")
+    print(f"X_rate: {X_rate}")
+    print(f"Y_rate: {Y_rate}")
+    print(f"Z_rate: {Z_rate}")
 
     print("----------------------------------------------------------------------------------\n")
 
@@ -286,8 +286,10 @@ if __name__ == "__main__":
 
     eff_X = calculate_per_round_rates(P5_X+P5_Y, P15_X+P15_Y)
     eff_Z = calculate_per_round_rates(P5_Z+P5_Y, P15_Z+P15_Y)
+    eff_Y = calculate_per_round_rates(P5_X+P5_Z, P15_X+P15_Z)
 
     print("----------------------------------------------------------------------------------")
-    print(f"Per round X error rate: {eff_X}")
-    print(f"Per round Z error rate: {eff_Z}")
+    print(f"epsilon_X: {eff_X}")
+    print(f"epsilon_Z: {eff_Z}")
+    print(f"epsilon_Y: {eff_Y}")
     print("----------------------------------------------------------------------------------\n")
