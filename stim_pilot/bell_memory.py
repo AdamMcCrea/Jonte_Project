@@ -7,6 +7,7 @@ then one noiseless round and noiseless measurements of Z_L Z_ref and X_L X_ref.
 Observable 0 = Z_L Z_ref (flipped by logical X or Y); observable 1 = X_L X_ref (flipped by logical Z or Y).
 """
 import stim
+import sys
 
 NOISE = {"DEPOLARIZE1", "DEPOLARIZE2", "X_ERROR", "Z_ERROR", "Y_ERROR", "PAULI_CHANNEL_1", "PAULI_CHANNEL_2"}
 
@@ -86,8 +87,24 @@ def circuit(d, p, rounds, mode="both"):
 
 
 if __name__ == "__main__":
-    c = circuit(3, 1e-3, 2)
+    c = circuit(5, 5e-3, 5)
+    print(c)
     print(c.num_detectors, c.num_observables, len(c.shortest_graphlike_error()))
     # noiseless check: no detector or observable fires
     s = c.without_noise().compile_detector_sampler().sample(100, append_observables=True)
     print("noiseless max", s.max())
+
+
+    # I_rate, X_rate, Y_rate, Z_rate = sample_circuit(c, int(1000000))
+    #
+    # print("----------------------------------------------------------------------------------")
+    # print(f"d={5}, p={5e-3}, R={5}:\n")
+    #
+    # print(f"epsilon_I: {I_rate}")
+    # print(f"epsilon_X: {X_rate}")
+    # print(f"epsilon_Y: {Y_rate}")
+    # print(f"epsilon_Z: {Z_rate}")
+    #
+    # print("----------------------------------------------------------------------------------\n")
+
+

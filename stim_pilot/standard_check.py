@@ -6,6 +6,9 @@ def rate(basis, d, p, R, shots):
     m = pymatching.Matching.from_detector_error_model(c.detector_error_model(decompose_errors=True))
     det, obs = c.compile_detector_sampler(seed=7).sample(shots, separate_observables=True)
     return (m.decode_batch(det) != obs).mean()
-for b in ['x', 'z']:
-    P1, P2 = rate(b, 5, 0.005, 5, 1000000), rate(b, 5, 0.005, 15, 1000000)
-    print(b, (1 - ((1 - 2*P2)/(1 - 2*P1))**(1/10))/2)
+
+
+if __name__ == "__main__":
+    for b in ['x', 'z']:
+        P1, P2 = rate(b, 5, 0.005, 5, 1000000), rate(b, 5, 0.005, 15, 1000000)
+        print(b, (1 - ((1 - 2*P2)/(1 - 2*P1))**(1/10))/2)
