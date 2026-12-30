@@ -228,8 +228,8 @@ def sample_circuit(circ, shots):
     errors = actual_observable_flips ^ predicted_observable_flips
 
     # seperating X and Z logical errors (Y errors are combined X and Z errors)
-    X_errors = errors[:, 0].astype(bool)
-    Z_errors = errors[:, 1].astype(bool)
+    X_errors = errors[:, 1].astype(bool)
+    Z_errors = errors[:, 0].astype(bool)
 
     # calculating error rates
     I_rate = np.mean(~X_errors & ~Z_errors)
@@ -240,13 +240,13 @@ def sample_circuit(circ, shots):
     return I_rate, X_rate, Y_rate, Z_rate
 
 
-
 if __name__ == "__main__":
     d=5
-    p=5e-3
-    R=15
+    p=3e-3
+    R=5
 
-    circ = circuit(d, p, R)
+    circ = circuit(d, p, R) # circuit with R=5
+    circ2 = circuit(d, p, 15) # circuit with R=15
 
     # checking that detectors and observables do not fire when there is no noise
     s = circ.without_noise().compile_detector_sampler().sample(100, append_observables=True)
@@ -279,12 +279,15 @@ if __name__ == "__main__":
 
     print("Error rates match existing bell memory circuit implementation - test passed\n")
 
-    eff_X = calculate_per_round_rates(X_rate+Y_rate, R)
-    eff_Z = calculate_per_round_rates(Z_rate+Y_rate, R)
+
+
+    _, P5_X, P5_Y, P5_Z = sample_circuit(circ, 1000000)
+    _, P15_X, P15_Y, P15_Z = sample_circuit(circ2, 1000000)
+
+    eff_X = calculate_per_round_rates(P5_X+P5_Y, P15_X+P15_Y)
+    eff_Z = calculate_per_round_rates(P5_Z+P5_Y, P15_Z+P15_Y)
 
     print("----------------------------------------------------------------------------------")
     print(f"Per round X error rate: {eff_X}")
     print(f"Per round Z error rate: {eff_Z}")
     print("----------------------------------------------------------------------------------\n")
-
-
