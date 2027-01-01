@@ -216,7 +216,7 @@ def run_bell_mem(d, p, shots=10000000):
 
     # generating circuits for R=d and R=3d
     circ_d = circuit(d, p, d)
-    circ_3d = circuit(d, p, 3 * d)
+    circ_3d = circuit(d, p, 3*d)
 
     # sampling circuits with 10^7 shots
     I_rate_d, Pd_X, Pd_Y, Pd_Z = sample_circuit(circ_d, shots)  # R=d

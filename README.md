@@ -1,4 +1,4 @@
-venv is needed so need to create venv and install requirements (add later!!!)
+venv is needed so need to create venv and install requirements (rewrite later!!!)
 
         python -m venv .venv
         .venv\Scripts\Activate.ps1
