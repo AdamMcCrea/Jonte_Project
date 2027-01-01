@@ -8,6 +8,15 @@ def rate(basis, d, p, R, shots):
     return (m.decode_batch(det) != obs).mean()
 
 
+def run_standard_check(d, p, R1, R2, shots):
+    """runs standard check to predict per round error rates for bell memory circuit"""
+    epsilons = []
+    for b in ['x', 'z']:
+        P1, P2 = rate(b, d, p, R1, shots), rate(b, d, p, R2, shots)
+        epsilons.append((b, (1 - ((1 - 2*P2)/(1 - 2*P1))**(1/(R2-R1)))/2))
+
+    return epsilons
+
 if __name__ == "__main__":
     for b in ['x', 'z']:
         P1, P2 = rate(b, 5, 0.005, 5, 1000000), rate(b, 5, 0.005, 15, 1000000)

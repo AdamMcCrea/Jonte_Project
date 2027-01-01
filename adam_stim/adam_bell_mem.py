@@ -23,7 +23,7 @@ import stim
 import numpy as np
 
 from stim_pilot.bell_memory import circuit as correct_circuit
-from helpers import calculate_per_round_rates
+from adam_stim.helpers import calculate_per_round_rates, sample_circuit
 
 def add_noise(circ, data_qubits, p, post_mr_error=True):
     """adds specified noise to a given syndrome extraction circuit:
@@ -39,6 +39,7 @@ def add_noise(circ, data_qubits, p, post_mr_error=True):
     @returns: noise syndrome extraction circuit"""
 
     noisy = stim.Circuit()
+    pending_reset_error = None
 
     # list of possible single-qubit gates
     one_qubit_gates = ["H", "S", "S_DAG", "SQRT_X", "SQRT_X_DAG","X", "Y", "Z"]
@@ -46,19 +47,13 @@ def add_noise(circ, data_qubits, p, post_mr_error=True):
     # list of possible two-qubit gates
     two_qubit_gates = ["CX", "CZ", "CY", "SWAP", "ISWAP", "SQRT_XX", "SQRT_YY", "SQRT_ZZ"]
 
-    first_tick = True
+    # applying initial depolarising noise
+    noisy.append("DEPOLARIZE1", data_qubits, p)
 
     # applying other errors operation-by-operation
     for op in circ:
         op_name = op.name
         targets = op.targets_copy()
-
-        if op_name == "TICK":
-            noisy.append(op)
-
-            if first_tick:
-                noisy.append("DEPOLARIZE1", data_qubits, p)
-                first_tick = False
 
         # reset errors - Pauli flips
         if op_name == "R":
@@ -80,7 +75,7 @@ def add_noise(circ, data_qubits, p, post_mr_error=True):
             noisy.append(op_name, targets)
 
             if post_mr_error:
-                noisy.append("X_ERROR", targets, p)
+                pending_reset_error = targets
 
         elif op_name == "MX":
             noisy.append("Z_ERROR", targets, p)
@@ -106,6 +101,9 @@ def add_noise(circ, data_qubits, p, post_mr_error=True):
         # other operations are untouched
         else:
             noisy.append(op)
+
+    if pending_reset_error is not None:
+        noisy.append("X_ERROR", pending_reset_error, p)
 
     return noisy
 
@@ -206,38 +204,29 @@ def circuit(d, p, R):
 
     return complete_circ
 
-def sample_circuit(circ, shots):
-    """samples a given circuit to return error rates
 
-    @param circ: the given circuit to be sampled
-    @param shots: the n.o. shots to sample the cirucit with
+def run_bell_mem(d, p, shots=10000000):
+    """runs the bell memory circuit for a given d and p, using R=d and R=3d
 
-    @returns: error rates for logical X, Y and Z errors - I_rate, X rate, Y rate, Z rate"""
+    @params d: the surface code distance
+    @params p: the error probability
+    @params shots: n.o. shots to use, default is 10^7
 
-    # defining decoder and sampler
-    decoder = pymatching.Matching.from_detector_error_model(circ.detector_error_model(decompose_errors=True))
-    sampler = circ.compile_detector_sampler(seed=7)
+    @returns: tuple of accumulated error rates (I,X,Y,Z) for R=d and R=3d, and effective error rates per round (x, y, z)"""
 
-    # sampling circuit over n.o. shots
-    detector_events, actual_observable_flips = sampler.sample(shots, separate_observables=True)
+    # generating circuits for R=d and R=3d
+    circ_d = circuit(d, p, d)
+    circ_3d = circuit(d, p, 3 * d)
 
-    # predicting observable flips from syndrome with decoder
-    predicted_observable_flips = decoder.decode_batch(detector_events)
+    # sampling circuits with 10^7 shots
+    I_rate_d, Pd_X, Pd_Y, Pd_Z = sample_circuit(circ_d, shots)  # R=d
+    I_rate_3d, P3d_X, P3d_Y, P3d_Z = sample_circuit(circ_3d, shots)  # R=3d
 
-    # logical errors are predicted observable flips XOR actual observable flips
-    errors = actual_observable_flips ^ predicted_observable_flips
+    eff_X = calculate_per_round_rates(Pd_Z + Pd_Y, P3d_Z + P3d_Y)
+    eff_Z = calculate_per_round_rates(Pd_X + Pd_Y, P3d_X + P3d_Y)
+    eff_Y = calculate_per_round_rates(Pd_X + Pd_Z, P3d_X + P3d_Z)
 
-    # seperating X and Z logical errors (Y errors are combined X and Z errors)
-    X_errors = errors[:, 1].astype(bool)
-    Z_errors = errors[:, 0].astype(bool)
-
-    # calculating error rates
-    I_rate = np.mean(~X_errors & ~Z_errors)
-    X_rate = np.mean(X_errors & ~Z_errors)
-    Z_rate = np.mean(~X_errors & Z_errors)
-    Y_rate = np.mean(X_errors & Z_errors)
-
-    return I_rate, X_rate, Y_rate, Z_rate
+    return (I_rate_d, Pd_X, Pd_Y, Pd_Z), (I_rate_3d, P3d_X, P3d_Y, P3d_Z), (eff_X, eff_Y, eff_Z)
 
 
 if __name__ == "__main__":
@@ -284,8 +273,8 @@ if __name__ == "__main__":
     _, P5_X, P5_Y, P5_Z = sample_circuit(circ, 1000000)
     _, P15_X, P15_Y, P15_Z = sample_circuit(circ2, 1000000)
 
-    eff_X = calculate_per_round_rates(P5_X+P5_Y, P15_X+P15_Y)
-    eff_Z = calculate_per_round_rates(P5_Z+P5_Y, P15_Z+P15_Y)
+    eff_X = calculate_per_round_rates(P5_Z+P5_Y, P15_Z+P15_Y)
+    eff_Z = calculate_per_round_rates(P5_X+P5_Y, P15_X+P15_Y)
     eff_Y = calculate_per_round_rates(P5_X+P5_Z, P15_X+P15_Z)
 
     print("----------------------------------------------------------------------------------")
